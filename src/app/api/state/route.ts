@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAppDatabase } from '@/lib/bootstrap';
+import { getAppDatabase, updateDatabase } from '@/lib/bootstrap';
 import { isGmailConfigured } from '@/lib/gmail';
-import { writeDatabase } from '@/lib/store';
+import { syncCv } from '@/lib/store';
 import { extractMetadataFromText } from '@/lib/cv-parser';
 
 export const dynamic = 'force-dynamic';
@@ -30,29 +30,19 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const db = await getAppDatabase();
-
-    if (body.profile) {
-      const nextCvText =
-        typeof body.profile.cvText === 'string'
-          ? body.profile.cvText
-          : db.profile.cvText;
-      const meta = extractMetadataFromText(nextCvText);
-
-      db.profile = {
-        ...db.profile,
-        ...body.profile,
-        cvText: nextCvText,
-        detectedSkills:
-          meta.detectedSkills.length > 0
-            ? meta.detectedSkills
-            : db.profile.detectedSkills,
-        updatedAt: new Date().toISOString(),
-      };
-    }
-
-    await writeDatabase(db);
-    return NextResponse.json({ ok: true, profile: db.profile });
+    const profile = await updateDatabase(body.profile?.cvVersion, db => {
+      const { cvText, email, defaultLanguage } = body.profile;
+      if (typeof cvText === 'string') {
+        db.profile.cvText = cvText;
+        db.profile.phone = extractMetadataFromText(cvText).detectedPhone || '';
+      }
+      if (typeof email === 'string') db.profile.email = email;
+      if (defaultLanguage === 'en' || defaultLanguage === 'fr') db.profile.defaultLanguage = defaultLanguage;
+      db.profile.updatedAt = new Date().toISOString();
+      syncCv(db);
+      return db.profile;
+    });
+    return NextResponse.json({ ok: true, profile });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to update profile' },

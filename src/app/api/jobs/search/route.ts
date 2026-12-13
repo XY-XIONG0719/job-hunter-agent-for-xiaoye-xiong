@@ -1,7 +1,8 @@
+import { isInternship } from '@/lib/target';
 import { NextResponse } from 'next/server';
-import { executeJobScan, getAppDatabase } from '@/lib/bootstrap';
+import { executeJobScan, getAppDatabase, updateDatabase } from '@/lib/bootstrap';
 import { gradeJobCompatibility } from '@/lib/gemini';
-import { writeDatabase } from '@/lib/store';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -13,13 +14,16 @@ export async function POST(req: Request) {
     if (regradeAll) {
       const db = await getAppDatabase();
       db.jobs = await Promise.all(
-        db.jobs.map(async (job) => ({
+        db.jobs.filter(isInternship).map(async (job) => ({
           ...job,
           match: await gradeJobCompatibility(job, db.profile),
         }))
       );
-      await writeDatabase(db);
-      return NextResponse.json({ ok: true, jobs: db.jobs, runs: db.runs });
+      const latest = await updateDatabase(db.profile.cvVersion, current => {
+        for (const job of current.jobs) job.match = db.jobs.find(j => j.id === job.id)?.match ?? job.match;
+        return current;
+      });
+      return NextResponse.json({ ok: true, jobs: latest.jobs, runs: latest.runs });
     }
 
     const { db, run } = await executeJobScan('manual', true);

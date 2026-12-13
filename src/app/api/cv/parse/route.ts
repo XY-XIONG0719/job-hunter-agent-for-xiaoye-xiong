@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAppDatabase } from '@/lib/bootstrap';
+import { updateDatabase } from '@/lib/bootstrap';
 import { parseCVBuffer } from '@/lib/cv-parser';
-import { writeDatabase } from '@/lib/store';
+import { syncCv } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,29 +34,16 @@ export async function POST(req: Request) {
 
     const parsed = await parseCVBuffer(buffer, file.name);
 
-    if (applyToProfile) {
-      const db = await getAppDatabase();
-      db.profile = {
-        ...db.profile,
-        cvFileName: parsed.fileName,
-        cvText: parsed.text,
-        email: parsed.detectedEmail || db.profile.email,
-        phone: parsed.detectedPhone || db.profile.phone,
-        detectedSkills:
-          parsed.detectedSkills.length > 0
-            ? parsed.detectedSkills
-            : db.profile.detectedSkills,
+    const profile = applyToProfile ? await updateDatabase(undefined, db => {
+      Object.assign(db.profile, {
+        cvFileName: parsed.fileName, cvText: parsed.text,
+        email: parsed.detectedEmail || '', phone: parsed.detectedPhone || '',
         updatedAt: new Date().toISOString(),
-      };
-      // Clear cached match scores so jobs can be freshly graded against the newly uploaded CV
-      db.jobs = db.jobs.map((job) => ({ ...job, match: undefined }));
-      await writeDatabase(db);
-    }
-
-    return NextResponse.json({
-      ok: true,
-      parsed,
-    });
+      });
+      syncCv(db);
+      return db.profile;
+    }) : undefined;
+    return NextResponse.json({ ok: true, parsed, profile });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to parse CV file' },

@@ -13,7 +13,7 @@ export interface ParsedCVResult {
 
 const MARKETING_SKILLS_DICTIONARY = [
   'Digital Marketing',
-  'Marketing Manager',
+  'Brand Marketing',
   'Brand Management',
   'Brand Strategy',
   'E-commerce',
@@ -60,9 +60,12 @@ export function extractMetadataFromText(text: string): {
   const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
   const phoneMatch = text.match(/(\+?\d[\d\s().-]{7,}\d)/);
 
-  const lower = text.toLowerCase();
+  // Exclude explicit gaps and learning goals from evidence.
+  const lower = text.toLowerCase().split(/[\n;.!?]/).filter(line =>
+    !/\b(no|not|never|without|missing|lack|learning|learn|wish|aucune?|sans|pas|jamais|apprendre|manque)\b/i.test(line)
+  ).join('\n');
   const detectedSkills = MARKETING_SKILLS_DICTIONARY.filter((skill) =>
-    lower.includes(skill.toLowerCase())
+    new RegExp('\\b' + skill.toLowerCase() + '\\b').test(lower)
   );
 
   return {

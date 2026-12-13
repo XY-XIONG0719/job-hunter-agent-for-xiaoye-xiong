@@ -20,8 +20,6 @@ interface CVParserLabProps {
 export function CVParserLab({ profile, onProfileSaved }: CVParserLabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [cvText, setCvText] = useState(profile.cvText);
-  const [targetRolesText, setTargetRolesText] = useState(profile.targetRoles.join(', '));
-  const [location, setLocation] = useState(profile.location);
   const [email, setEmail] = useState(profile.email);
   const [defaultLanguage, setDefaultLanguage] = useState<CoverLetterLanguage>(
     profile.defaultLanguage || 'en'
@@ -55,7 +53,7 @@ export function CVParserLab({ profile, onProfileSaved }: CVParserLabProps) {
 
       const parsed = data.parsed;
       setCvText(parsed.text);
-      if (parsed.detectedEmail) setEmail(parsed.detectedEmail);
+      setEmail(data.profile.email);
       setParseStats({
         fileName: parsed.fileName,
         fileType: parsed.fileType.toUpperCase(),
@@ -63,18 +61,7 @@ export function CVParserLab({ profile, onProfileSaved }: CVParserLabProps) {
         charCount: parsed.charCount,
       });
 
-      const updatedProfile: CandidateProfile = {
-        ...profile,
-        cvFileName: parsed.fileName,
-        cvText: parsed.text,
-        email: parsed.detectedEmail || email,
-        detectedSkills:
-          parsed.detectedSkills.length > 0
-            ? parsed.detectedSkills
-            : profile.detectedSkills,
-        updatedAt: new Date().toISOString(),
-      };
-      onProfileSaved(updatedProfile, false);
+      onProfileSaved(data.profile, false);
       setStatusMsg({
         type: 'ok',
         text: `Parsed ${parsed.fileName} (${parsed.fileType.toUpperCase()}, ${parsed.wordCount} words) and extracted ${parsed.detectedSkills.length} marketing skills.`,
@@ -93,37 +80,31 @@ export function CVParserLab({ profile, onProfileSaved }: CVParserLabProps) {
     setSaving(true);
     setStatusMsg(null);
     try {
-      const roles = targetRolesText
-        .split(',')
-        .map((r) => r.trim())
-        .filter(Boolean);
-
       const res = await fetch('/api/state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           profile: {
-            ...profile,
+            cvVersion: profile.cvVersion,
             cvText,
-            location,
             email,
             defaultLanguage,
-            targetRoles: roles.length > 0 ? roles : profile.targetRoles,
           },
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to save profile');
 
+      onProfileSaved(data.profile, false);
       if (regrade) {
-        await fetch('/api/jobs/search', {
+        const graded = await fetch('/api/jobs/search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ regradeAll: true }),
         });
+        if (!graded.ok) throw new Error('CV saved. Regrading failed, please retry.');
+        onProfileSaved(data.profile, true);
       }
-
-      onProfileSaved(data.profile, regrade);
       setStatusMsg({
         type: 'ok',
         text: regrade
@@ -227,12 +208,12 @@ export function CVParserLab({ profile, onProfileSaved }: CVParserLabProps) {
 
             <div>
               <label className="mb-1 block text-xs text-slate-400">
-                Target Roles (comma separated)
+                Internship / Stage · March 2027 · 6 months preferred
               </label>
               <input
                 type="text"
-                value={targetRolesText}
-                onChange={(e) => setTargetRolesText(e.target.value)}
+                value={profile.targetRoles.join(', ')}
+                readOnly
                 className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-xs text-white focus:border-cyan-400/50 focus:outline-none"
               />
             </div>
@@ -242,8 +223,8 @@ export function CVParserLab({ profile, onProfileSaved }: CVParserLabProps) {
                 <label className="mb-1 block text-xs text-slate-400">Location</label>
                 <input
                   type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  value={profile.location}
+                  readOnly
                   className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2 text-xs text-white focus:border-cyan-400/50 focus:outline-none"
                 />
               </div>

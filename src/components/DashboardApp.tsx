@@ -1,5 +1,6 @@
 'use client';
 
+import { isInternship } from '@/lib/target';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
@@ -150,6 +151,7 @@ export function DashboardApp() {
   const filteredJobs = useMemo(() => {
     return jobs
       .filter((job) => {
+        if (!isInternship(job)) return false;
         if (selectedSite !== 'All' && job.site !== selectedSite) return false;
         if (selectedRole !== 'All') {
           const roleToken = selectedRole.toLowerCase().replace('-', '');
@@ -159,7 +161,7 @@ export function DashboardApp() {
           if (!blob.includes(roleToken.split(' ')[0])) return false;
         }
         const score = job.match?.overallScore ?? 0;
-        if (score < minScore) return false;
+        if (score < minScore && (job.match || minScore > 1)) return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
           const hay = `${job.title} ${job.company} ${job.location} ${job.tags.join(' ')}`.toLowerCase();
@@ -173,19 +175,19 @@ export function DashboardApp() {
   }, [jobs, selectedSite, selectedRole, minScore, searchQuery]);
 
   const metrics = useMemo(() => {
-    const scored = jobs.filter((j) => j.match?.overallScore);
+    const scored = jobs.filter(isInternship).filter((j) => j.match?.overallScore);
     const avg =
       scored.length > 0
         ? (
             scored.reduce((s, j) => s + (j.match?.overallScore ?? 0), 0) /
             scored.length
           ).toFixed(1)
-        : '0.0';
+        : '--';
     const highFit = scored.filter((j) => (j.match?.overallScore ?? 0) >= 8.0).length;
     const applied = jobs.filter(
       (j) => j.status === 'applied' || j.status === 'interview'
     ).length;
-    return { total: jobs.length, avg, highFit, applied };
+    return { total: jobs.filter(isInternship).length, avg, highFit, applied };
   }, [jobs]);
 
   if (loading || !profile) {
@@ -263,7 +265,7 @@ export function DashboardApp() {
           {/* Primary Navigation Pills */}
           <nav className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
             {[
-              { id: 'feed', label: 'Job Matches Feed', icon: Briefcase, badge: jobs.length },
+              { id: 'feed', label: 'Internship / Stage', icon: Briefcase, badge: metrics.total },
               { id: 'kanban', label: 'Application Pipeline', icon: Kanban },
               { id: 'cv', label: 'CV Parser Lab (PDF / Word)', icon: FileSearch },
               { id: 'schedule', label: '4x/Day Schedule & System', icon: CalendarClock },
@@ -312,9 +314,9 @@ export function DashboardApp() {
         <section className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
             {
-              label: 'Matched Paris Jobs',
+              label: 'Paris & Île-de-France internships',
               value: metrics.total,
-              sub: 'Across 5 French job boards',
+              sub: 'March 2027 · 6 months preferred',
               icon: Briefcase,
               accent: 'text-cyan-300',
             },
@@ -447,7 +449,7 @@ export function DashboardApp() {
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
-                                {job.site}
+                                {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
                               </span>
                               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
                                 {job.contractType}
@@ -488,7 +490,7 @@ export function DashboardApp() {
 
                       <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
                         <span className="text-[11px] capitalize text-slate-400">
-                          Stage:{' '}
+                          Status:{' '}
                           <span className="font-semibold text-slate-200">
                             {job.status}
                           </span>
@@ -509,7 +511,7 @@ export function DashboardApp() {
           {activeNav === 'kanban' && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
               {KANBAN_COLUMNS.map((col) => {
-                const colJobs = jobs.filter((j) => j.status === col.id);
+                const colJobs = jobs.filter((j) => j.status === col.id && (isInternship(j) || j.status !== 'discovered'));
                 return (
                   <div
                     key={col.id}
@@ -544,7 +546,7 @@ export function DashboardApp() {
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-400">
-                            {job.company} • {job.site}
+                            {job.company} • {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
                           </p>
                           <select
                             value={job.status}
@@ -576,6 +578,10 @@ export function DashboardApp() {
               profile={profile}
               onProfileSaved={(updated, regraded) => {
                 setProfile(updated);
+                setSelectedJob(null);
+                if (!regraded && updated.cvVersion !== profile.cvVersion) {
+                  setJobs(prev => prev.map(j => ({ ...j, match: undefined, coverLetter: undefined, coverLetters: {} })));
+                }
                 if (regraded) loadState();
               }}
             />
@@ -722,6 +728,8 @@ export function DashboardApp() {
 
       {/* AI Application Studio Drawer */}
       <ApplicationDrawer
+        key={selectedJob?.id + ":" + profile.cvVersion}
+        cvVersion={profile.cvVersion}
         job={selectedJob}
         gmailConfigured={capabilities.gmailConfigured}
         defaultLanguage={profile.defaultLanguage || 'en'}

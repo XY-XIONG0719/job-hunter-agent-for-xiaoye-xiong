@@ -13,9 +13,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Job Hunter Agent — Alex Example',
+  title: 'Job Hunter Agent — Internships',
   description:
-    'AI-powered Paris job hunter scanning Welcome to the Jungle, APEC, France Travail, HelloWork, and Indeed 4x/day with Gemini CV grading, cover letter studio, and Gmail dispatching.',
+    'Paris and Île-de-France marketing internship search scanning Welcome to the Jungle, APEC, France Travail, HelloWork, and Indeed 4x/day with Gemini CV grading, cover letter studio, and Gmail dispatching.',
 };
 
 export default function RootLayout({

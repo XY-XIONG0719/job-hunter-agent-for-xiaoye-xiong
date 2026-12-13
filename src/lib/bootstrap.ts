@@ -1,3 +1,4 @@
+import { isInternship } from './target';
 import { buildHeuristicAnalysis, gradeJobCompatibility } from './gemini';
 import { searchAllFiveJobSites } from './scrapers';
 import { DEFAULT_PROFILE, readDatabase, writeDatabase } from './store';
@@ -45,7 +46,7 @@ export async function executeJobScan(
 
   // Also re-grade existing un-analyzed jobs if CV changed
   const updatedExisting = await Promise.all(
-    db.jobs.map(async (job) => {
+    db.jobs.filter(isInternship).map(async (job) => {
       if (!job.match) {
         const match = useGeminiGrading
           ? await gradeJobCompatibility(job, db.profile)
@@ -78,13 +79,28 @@ export async function executeJobScan(
     avgScore,
     notes:
       newlyAdded.length > 0
-        ? `Added ${newlyAdded.length} new Paris matches graded 1–10.`
+        ? `Added ${newlyAdded.length} new Île-de-France internships graded 1–10.`
         : `Scanned all 5 sites (${discovered.length} matches checked, all up to date).`,
   };
 
-  db.jobs = allJobs;
-  db.runs = [run, ...(db.runs || [])].slice(0, 25);
-  await writeDatabase(db);
+  return updateDatabase(db.profile.cvVersion, current => {
+    for (const job of current.jobs) job.match ??= updatedExisting.find(j => j.id === job.id)?.match;
+    current.jobs.unshift(...newlyAdded.filter(j => !current.jobs.some(old => old.id === j.id)));
+    current.runs = [run, ...current.runs].slice(0, 25);
+    return { db: current, run };
+  });
+}
 
-  return { db, run };
+// Serialize short read/modify/write operations. Gemini calls stay outside this queue.
+let pending = Promise.resolve();
+export function updateDatabase<T>(version: string | undefined, edit: (db: AppDatabase) => T) {
+  const result = pending.then(async () => {
+    const db = await getAppDatabase();
+    if (version && db.profile.cvVersion !== version) throw new Error('CV changed. Refresh and retry.');
+    const value = edit(db);
+    await writeDatabase(db);
+    return value;
+  });
+  pending = result.then(() => {}, () => {});
+  return result;
 }

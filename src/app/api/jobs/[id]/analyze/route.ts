@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getAppDatabase } from '@/lib/bootstrap';
+import { getAppDatabase, updateDatabase } from '@/lib/bootstrap';
 import { gradeJobCompatibility } from '@/lib/gemini';
-import { writeDatabase } from '@/lib/store';
+
 
 export async function POST(
   _req: Request,
@@ -17,14 +17,13 @@ export async function POST(
     }
 
     const match = await gradeJobCompatibility(db.jobs[idx], db.profile);
-    db.jobs[idx] = {
-      ...db.jobs[idx],
-      match,
-      status: db.jobs[idx].status === 'discovered' ? 'reviewing' : db.jobs[idx].status,
-    };
-
-    await writeDatabase(db);
-    return NextResponse.json({ ok: true, job: db.jobs[idx] });
+    const job = await updateDatabase(db.profile.cvVersion, latest => {
+      const current = latest.jobs.find(j => j.id === jobId)!;
+      current.match = match;
+      if (current.status === 'discovered') current.status = 'reviewing';
+      return current;
+    });
+    return NextResponse.json({ ok: true, job });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Analysis failed' },

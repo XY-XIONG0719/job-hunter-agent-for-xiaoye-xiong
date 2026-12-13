@@ -1,3 +1,6 @@
+import { demoInternships } from './scrapers';
+import { preference, region, roles } from './target';
+import { extractMetadataFromText } from './cv-parser';
 import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
@@ -15,53 +18,22 @@ export const DEFAULT_CV_TEXT = `[DEMO CV TEMPLATE — Upload your personal PDF o
 
 CANDIDATE: Alex Example
 Location: Paris, France
-Target Roles: Digital Marketing | Marketing Manager | Brand Manager | E-commerce
-
-EDUCATION
-Master / MSc in Marketing & Acquisition Strategy (Paris, France)
-- Coursework: Digital Acquisition (Google Ads, Meta Ads), Brand Management, E-Commerce Strategy, CRM & Data Analytics.
-
-EXPERIENCE HIGHLIGHTS (TEMPLATE)
-Digital Marketing & E-Commerce Specialist (Project & Internship Experience)
-- Executed paid social and search acquisition campaigns (Meta Ads, Google Shopping, TikTok Ads) focused on CAC reduction and ROAS growth.
-- Managed Shopify / PrestaShop e-commerce merchandising, landing page A/B testing, and conversion rate optimization.
-- Supported brand positioning, social media content calendars, and influencer/KOL partnerships.
-- Built GA4 performance reporting dashboards and automated CRM retention sequences (Klaviyo / HubSpot).
-
-CORE SKILLS
-- Paid Media & Growth: Google Ads, Meta Ads, TikTok Ads, SEO/SEA, Acquisition Strategy
-- Brand & E-Commerce: Brand Management, Shopify, PrestaShop, Amazon Marketplace, Content Strategy
-- Analytics & Martech: Google Analytics 4 (GA4), Looker Studio, HubSpot, Klaviyo`;
+Coursework: Digital Marketing, Brand Marketing, E-commerce
+Class project: created a sample campaign with Canva and reviewed traffic in GA4.
+Tools: Excel, Shopify, SEO`;
 
 export const DEFAULT_PROFILE: CandidateProfile = {
   fullName: 'Alex Example',
-  headline: 'Digital Marketing, Brand Manager & E-Commerce Candidate — Paris, France',
-  email: process.env.GMAIL_USER || '',
+  headline: preference,
+  email: '',
   phone: '',
-  location: 'Paris, France',
-  targetRoles: [
-    'Digital Marketing',
-    'Marketing Manager',
-    'Brand Manager',
-    'E-commerce',
-  ],
+  location: region,
+  targetRoles: roles,
   defaultLanguage: 'en',
   cvFileName: 'Demo_Template_CV.txt (Upload your own PDF/Word CV)',
   cvText: DEFAULT_CV_TEXT,
   cvVersion: computeCvVersion(DEFAULT_CV_TEXT),
-  detectedSkills: [
-    'Digital Marketing',
-    'Brand Management',
-    'E-commerce',
-    'Google Ads',
-    'Meta Ads',
-    'SEO/SEA',
-    'GA4',
-    'Shopify',
-    'HubSpot',
-    'Klaviyo',
-    'Acquisition Strategy',
-  ],
+  detectedSkills: extractMetadataFromText(DEFAULT_CV_TEXT).detectedSkills,
   updatedAt: new Date().toISOString(),
 };
 
@@ -79,10 +51,16 @@ export async function readDatabase(seedJobs: () => Promise<JobPosting[]>): Promi
     const raw = await fs.readFile(filePath, 'utf-8');
     const parsed = JSON.parse(raw) as AppDatabase;
     if (parsed && parsed.profile && Array.isArray(parsed.jobs)) {
+      if (!parsed.profile.cvVersion || parsed.profile.headline !== preference) {
+        Object.assign(parsed.profile, { headline: preference, location: region, targetRoles: roles });
+        // Preserve older records. The feed and batch scoring only target internships.
+        if (!parsed.jobs.some(j => j.contractType === 'Stage')) parsed.jobs.push(...demoInternships());
+      }
+      syncCv(parsed);
       return parsed;
     }
-  } catch {
-    // Initialize fresh store
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
 
   const initialJobs = await seedJobs();
@@ -99,7 +77,7 @@ export async function readDatabase(seedJobs: () => Promise<JobPosting[]>): Promi
       'HelloWork',
       'Indeed',
     ],
-    liveSitesCount: initialJobs.filter((j) => j.isLiveScraped).length,
+    liveSitesCount: new Set(initialJobs.filter(j => j.isLiveScraped).map(j => j.site)).size,
     avgScore:
       initialJobs.length > 0
         ? Number(
@@ -109,11 +87,11 @@ export async function readDatabase(seedJobs: () => Promise<JobPosting[]>): Promi
             ).toFixed(1)
           )
         : 0,
-    notes: 'Initial discovery run across 5 job boards for Paris, France.',
+    notes: 'Initial discovery run across 5 job boards for Paris & Île-de-France internships.',
   };
 
   const initialDb: AppDatabase = {
-    profile: DEFAULT_PROFILE,
+    profile: { ...DEFAULT_PROFILE },
     jobs: initialJobs,
     runs: [initialRun],
   };
@@ -125,5 +103,24 @@ export async function readDatabase(seedJobs: () => Promise<JobPosting[]>): Promi
 export async function writeDatabase(db: AppDatabase): Promise<void> {
   const filePath = getDbFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, JSON.stringify(db, null, 2), 'utf-8');
+  const temp = filePath + '.' + crypto.randomUUID();
+  await fs.writeFile(temp, JSON.stringify(db, null, 2), 'utf-8');
+  await fs.rename(temp, filePath);
+}
+
+export function syncCv(db: AppDatabase) {
+  const profile = db.profile;
+  const version = computeCvVersion(profile.cvText);
+  profile.cvVersion = version;
+  profile.detectedSkills = extractMetadataFromText(profile.cvText).detectedSkills;
+  for (const job of db.jobs) {
+    if (job.match?.cvVersion !== version) delete job.match;
+    if (job.coverLetter?.cvVersion !== version) delete job.coverLetter;
+    for (const lang of ['en', 'fr'] as const) {
+      const draft = job.coverLetters?.[lang];
+      if (draft && (draft.cvVersion !== version || draft.language !== lang)) delete job.coverLetters?.[lang];
+    }
+    if (job.coverLetters && !Object.keys(job.coverLetters).length) delete job.coverLetters;
+    if (!job.coverLetter && job.status === 'tailored') job.status = 'reviewing';
+  }
 }

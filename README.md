@@ -1,13 +1,13 @@
-# Job Hunter Agent — Alex Example
+# Job Hunter Agent — Internships
 
-An AI-powered job hunting automation & dark-theme glassmorphism dashboard tailored for **Alex Example** targeting **Digital Marketing, Marketing Manager, Brand Manager, and E-commerce** roles in **Paris, France**.
+Find **Digital Marketing, Brand Marketing, Marketing and E-commerce internships** in Paris and Île-de-France. March 2027 and six months are preferences. Listings with unspecified dates or duration remain eligible.
 
 ## Features
 
 - **4x/Day Automated Job Search**: Scheduled via Vercel Cron (`vercel.json` -> `0 7,11,15,19 * * *` UTC, corresponding to **08:00, 12:00, 16:00, and 20:00 CET / Paris time**).
-- **5 French Job Portals**: Aggregates & normalizes matches from **Welcome to the Jungle**, **APEC**, **France Travail**, **HelloWork**, and **Indeed**.
+- **5 French Job Portals**: Attempts to read public JobPosting JSON-LD and labels demo listings separately for **Welcome to the Jungle**, **APEC**, **France Travail**, **HelloWork**, and **Indeed**.
 - **Gemini CV Match Grader (1–10)**: Scores each job against your active CV across Skills, Experience, Role Fit, and Paris Location/Language, highlighting strengths, gaps, and missing ATS keywords.
-- **Cover Letter Studio (EN Default / FR Switch)**: Generates personalized cover letters in **English by default** with one-click switching to **French**, editable before sending.
+- **Cover Letter Studio (EN Default / FR Switch)**: Gemini selects a focus and CV keywords for localized drafts. English and French drafts are cached separately per job and CV version. Review the signature and save edits before closing.
 - **CV Suggestions Reviewer**: Side-by-side CV bullet point improvements with Approve / Skip toggles.
 - **CV Parser (PDF & Word)**:
   - Integrated Node.js upload endpoint (`/api/cv/parse`) supporting `.pdf`, `.docx`, `.doc`, and `.txt` in the **CV Parser Lab** tab.
