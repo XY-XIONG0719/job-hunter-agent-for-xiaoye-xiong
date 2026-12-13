@@ -15,7 +15,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Job Hunter Agent — Internships',
   description:
-    'Interactive marketing internship demonstration with fictional candidate data, CV matching and bilingual cover letters.',
+    'Interactive marketing internship demonstration with local CV matching and bilingual templates by Xiaoye XIONG.',
 };
 
 export default function RootLayout({

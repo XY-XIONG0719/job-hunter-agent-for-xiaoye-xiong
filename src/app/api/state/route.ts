@@ -2,27 +2,23 @@ import { privateAccessDenied } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { getAppDatabase, updateDatabase } from '@/lib/bootstrap';
 import { isGmailConfigured } from '@/lib/gmail';
-import { DEFAULT_PROFILE, syncCv } from '@/lib/store';
+import { syncCv } from '@/lib/store';
 import { extractMetadataFromText } from '@/lib/cv-parser';
 
-import { demoInternships } from '@/lib/scrapers';
-import { buildHeuristicAnalysis, generateCoverLetter } from '@/lib/gemini';
+import snapshots from '@/lib/internships.json';
+import { publicSession } from '@/lib/public-profile';
+import type { JobPosting, JobSite } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   if (privateAccessDenied(req)) {
-    const profile = DEFAULT_PROFILE;
-    const jobs = await Promise.all(demoInternships().map(async job => ({
-      ...job,
-      match: buildHeuristicAnalysis(job, profile),
-      coverLetters: {
-        en: await generateCoverLetter(job, profile, 'en', false),
-        fr: await generateCoverLetter(job, profile, 'fr', false),
-      },
-    })));
+    const jobs: JobPosting[] = snapshots.map(item => ({
+      ...item, site: item.site as JobSite, contractType: 'Stage', isLiveScraped: true,
+      requirements: [], tags: [], status: 'discovered', recipientEmail: '',
+    }));
     return NextResponse.json({
-      profile, jobs, runs: [],
+      ...publicSession(jobs), runs: [],
       capabilities: { readOnly: true, geminiConfigured: false, gmailConfigured: false, gmailUserMasked: null },
     });
   }

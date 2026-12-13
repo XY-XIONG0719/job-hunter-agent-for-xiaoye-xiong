@@ -17,6 +17,7 @@ require.extensions['.ts'] = (mod, file) => mod._compile(ts.transpileModule(fs.re
 }).outputText, file);
 
 const { demoInternships, searchAllFiveJobSites } = require('../src/lib/scrapers');
+const { author, publicSession, publicText } = require('../src/lib/public-profile');
 const { DEFAULT_PROFILE, syncCv, writeDatabase } = require('../src/lib/store');
 const { gradeJobCompatibility, generateCoverLetter } = require('../src/lib/gemini');
 const { getAppDatabase } = require('../src/lib/bootstrap');
@@ -190,7 +191,7 @@ test('Blocked or empty responses leave only clearly labelled demo records', asyn
   assert.ok(result.jobs.every(j => !j.isLiveScraped && !j.recipientEmail && !j.publishedAt));
 });
 
-test('Production and Vercel previews expose only fixtures, without private operations or outbound calls', async () => {
+test('Production and Vercel previews expose only public snapshots, without private operations or outbound calls', async () => {
   const state = require('../src/app/api/state/route');
   const handlers = [
     save, upload, letter,
@@ -213,10 +214,13 @@ test('Production and Vercel previews expose only fixtures, without private opera
       const demo = await response.json();
       assert.equal(demo.capabilities.readOnly, true);
       assert.equal(demo.capabilities.gmailConfigured, false);
-      assert.equal(demo.profile.cvText, DEFAULT_PROFILE.cvText);
+      assert.equal(demo.profile.cvText, publicText);
+      assert.equal(demo.profile.fullName, author);
+      assert.equal(demo.profile.email + demo.profile.phone, '');
+      assert.equal(publicText.split('Education: ')[1].split('\n')[0], 'BA in Advertising, Huazhong Agricultural University');
       assert.doesNotMatch(JSON.stringify(demo), /Sam Demo|private@example|test-only/);
-      assert.equal(demo.jobs.length, 9);
-      assert.ok(demo.jobs.every(j => !j.isLiveScraped && j.match.engine === 'heuristic' &&
+      assert.equal(demo.jobs.length, 10);
+      assert.ok(demo.jobs.every(j => j.isLiveScraped && j.match.engine === 'heuristic' &&
         j.coverLetters.en.engine === 'template' && j.coverLetters.fr.language === 'fr'));
       for (const fn of handlers) {
         const denied = await fn(request({ confirmed: true }), { params: Promise.resolve({ id: job.id }) });
@@ -257,4 +261,26 @@ test('Cron fails closed and returns only aggregate live counts on authorization'
   assert.equal(data.total, 0);
   assert.ok(calls > 0);
   delete process.env.CRON_SECRET;
+});
+
+test('Visitor profiles independently re-grade the snapshot and reset without retaining previous results', () => {
+  const snapshot = require('../src/lib/internships.json');
+  assert.equal(new Set(snapshot.map(j => j.url)).size, 10);
+  const listings = snapshot.map(j => ({ ...j, tags: [], requirements: [], contractType: 'Stage' }));
+  const base = publicSession(listings);
+  const first = publicSession(base.jobs, { name: 'one.pdf', text: 'Taylor Sample\nProject: SQL and Python' });
+  const second = publicSession(base.jobs, { name: 'two.docx', text: 'Robin Sample\nProject: CRM and Social Media' });
+  const data = first.jobs.find(j => j.company === 'Carrefour');
+  assert.equal(data.match.strengths.length, 2);
+  assert.ok(data.match.missingKeywords.includes('E-commerce'));
+  assert.ok(data.match.cvSuggestions.length > 0);
+  assert.match(data.coverLetters.en.body, /SQL/);
+  assert.match(data.coverLetters.fr.body, /Python/);
+  assert.doesNotMatch(JSON.stringify(second), /Taylor Sample|one\.pdf/);
+  assert.doesNotMatch(JSON.stringify(first), /Robin Sample|two\.docx|Xiaoye XIONG/);
+  assert.notEqual(data.match.overallScore, second.jobs.find(j => j.id === data.id).match.overallScore);
+  const reset = publicSession(first.jobs);
+  assert.deepEqual(reset.profile.cvText, base.profile.cvText);
+  assert.deepEqual(reset.jobs.map(j => j.match.overallScore), base.jobs.map(j => j.match.overallScore));
+  assert.doesNotMatch(JSON.stringify(reset), /Taylor Sample|one\.pdf/);
 });

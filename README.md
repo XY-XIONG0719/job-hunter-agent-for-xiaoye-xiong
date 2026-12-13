@@ -4,13 +4,19 @@ A university MVP for Digital Marketing, Brand Marketing, Marketing and E-commerc
 
 ## Instructor walkthrough
 
-The production build and Vercel previews are **read-only**. Open the dashboard without signing in. Filter the nine fictional jobs, open a card to inspect its score and CV suggestions, then switch between English and French in the cover letter tab. The CV tab shows the fictional profile used for those results.
+**Project by Xiaoye XIONG.** Production and Vercel previews start with the same approved professional summary and ten real internship snapshots retrieved on 13 December 2026. Job descriptions are short summaries. Links lead to the original postings, which may have changed or closed. The author credit stays fixed when the candidate changes.
 
-Public results use deterministic local scoring and bilingual templates. Public requests cannot upload a file, edit the profile or pipeline, scan sites, run Gemini or send mail. The public state endpoint builds a fresh example without reading the local database. No external account, database or API key is needed to run the demo locally.
+1. Open a card to review the 1–10 local score, matching and missing keywords, CV suggestions and English or French template letters.
+2. Select **Upload PDF / DOCX**, choose a text-based PDF or DOCX, then review the extracted text and skills. **View matches** shows all ten positions automatically re-graded against the new CV.
+3. **Reset to Default Profile** restores the approved profile, scores and letters. Reloading also clears the visitor profile.
+
+The public demo uses PDF.js and Mammoth in the browser. Files and parsed results stay in the current tab's memory. No account, password, server upload, shared database or browser storage is used. Each file must be at most 4 MB, with up to 10 PDF pages and 50,000 extracted characters. The interface processes one file at a time and allows six attempts per minute per open page. Use a recent browser and an unprotected document. There is no OCR.
+
+The public state endpoint serves only the approved summary and saved listings. Public server-side uploads, profile changes, live scans, Gemini calls and Gmail sending remain disabled. Local keyword scoring and bilingual templates run without API keys. Review extracted text and keyword matches for accuracy. A visitor letter uses a signature placeholder.
 
 ## Local development
 
-Use Node.js 22 and npm. The app uses Next.js 15, React, TypeScript and Tailwind CSS.
+Use Node.js 22.13 or later in the 22.x series and npm. The app uses Next.js 15, React, TypeScript and Tailwind CSS.
 
 ```sh
 npm ci
@@ -59,13 +65,13 @@ npm run build
 npm start -- -H 127.0.0.1
 ```
 
-Stop the development server first if it uses the same port. Tests use fictional data, temporary storage and mocked network calls. The build downloads Google Fonts. The production preview uses the same read-only mode as the public site.
+Stop the development server first if it uses the same port. Tests use fictional data, temporary storage and mocked network calls. The build downloads Google Fonts. The production preview uses the same interactive browser demo as the public site.
 
 ## Publishing on Vercel Hobby
 
 1. Review `git status` and `git ls-files`. Keep CVs, uploads, credentials, local backups and databases outside Git. Only the empty `.env.example` template belongs in the repository.
 2. When ready to publish, push the reviewed commit to a personal GitHub repository. In a personal Vercel Hobby project import the repository, choose Next.js, use the repository root and Node.js 22, and keep the default build settings. No environment variables are required for the public demo.
-3. Deploy the production branch. Check the production URL in a signed-out window before sharing it with the instructor. Confirm that the dashboard shows **Read-only demo**, nine Demo jobs and no private information.
+3. Deploy the production branch. Check the production URL in a signed-out window before sharing it with the instructor. Confirm that the dashboard shows **Browser demo**, ten saved internships and the approved profile. Test upload and reset with a fictional CV.
 
 The demo requires no persistent storage. Vercel Functions have [instance-local temporary storage](https://vercel.com/docs/functions/runtimes), so this app does not use a Vercel file database. Local history is never synchronized to the public site.
 

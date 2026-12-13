@@ -1,5 +1,7 @@
 'use client';
 
+import { VisitorProfile } from './VisitorProfile';
+import { author, publicSession, retrieved } from '@/lib/public-profile';
 import { isInternship } from '@/lib/target';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -180,7 +182,7 @@ export function DashboardApp() {
       <div className="flex min-h-screen items-center justify-center bg-[#060913]">
         <div className="glass-panel flex items-center gap-3 rounded-2xl px-6 py-4 text-sm text-cyan-200">
           <Loader2 className="h-5 w-5 animate-spin" />
-          Initializing Job Hunter Agent for Alex Example...
+          Initializing Job Hunter Agent…
         </div>
       </div>
     );
@@ -209,7 +211,7 @@ export function DashboardApp() {
                     Job Hunter Agent
                   </h1>
                   <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-0.5 text-xs font-semibold text-cyan-200">
-                    {profile.fullName}
+                    Project by {author}
                   </span>
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
@@ -218,6 +220,7 @@ export function DashboardApp() {
                     {profile.location}
                   </span>
                   <span>•</span>
+                  <span>Candidate: {profile.fullName}</span>
                   <span>{profile.targetRoles.join(' · ')}</span>
                 </p>
               </div>
@@ -228,13 +231,13 @@ export function DashboardApp() {
                 <Clock className="h-3.5 w-3.5 text-emerald-400" />
                 <span className="text-slate-400">Mode</span>
                 <span className="font-mono font-semibold text-emerald-300">
-                  {capabilities.readOnly ? 'Read-only demo' : 'Local workspace'}
+                  {capabilities.readOnly ? 'Browser demo' : 'Local workspace'}
                 </span>
               </div>
 
               <button
-                onClick={handleRunScan}
-                disabled={scanning || capabilities.readOnly}
+                onClick={() => capabilities.readOnly ? setActiveNav('cv') : handleRunScan()}
+                disabled={scanning}
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 disabled:opacity-50"
               >
                 {scanning ? (
@@ -242,7 +245,7 @@ export function DashboardApp() {
                 ) : (
                   <RefreshCw className="h-4 w-4" />
                 )}
-                {capabilities.readOnly ? 'Local scan only' : scanning ? 'Scanning 3 Sites...' : 'Scan 3 Sites Now'}
+                {capabilities.readOnly ? 'Upload PDF / DOCX' : scanning ? 'Scanning 3 Sites...' : 'Scan 3 Sites Now'}
               </button>
             </div>
           </div>
@@ -282,6 +285,11 @@ export function DashboardApp() {
           </nav>
         </header>
 
+        {capabilities.readOnly && (
+          <p className="mt-4 text-xs text-slate-300">
+            Real internships retrieved {retrieved} · Availability may change · Local matching · English &amp; French templates
+          </p>
+        )}
         {/* Toast Notification */}
         {toast && (
           <div className="mt-4 flex items-center justify-between rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
@@ -300,7 +308,7 @@ export function DashboardApp() {
           {[
             {
               label: 'Paris & Île-de-France internships',
-              value: `${metrics.live} Live · ${metrics.total - metrics.live} Demo`,
+              value: capabilities.readOnly ? `${metrics.live} saved` : `${metrics.live} Live · ${metrics.total - metrics.live} Demo`,
               sub: 'March 2027 · 6 months preferred',
               icon: Briefcase,
               accent: 'text-cyan-300',
@@ -308,7 +316,7 @@ export function DashboardApp() {
             {
               label: 'Avg CV Compatibility',
               value: `${metrics.avg}/10`,
-              sub: 'Live and Demo listings',
+              sub: capabilities.readOnly ? 'Local scoring against this CV' : 'Live and Demo listings',
               icon: Sparkles,
               accent: 'text-emerald-300',
             },
@@ -382,7 +390,7 @@ export function DashboardApp() {
                 {/* Site + Role Pills */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {SITES.map((site) => (
+                    {SITES.filter(site => !capabilities.readOnly || site === 'All' || jobs.some(j => j.site === site)).map((site) => (
                       <button
                         key={site}
                         onClick={() => setSelectedSite(site)}
@@ -418,8 +426,7 @@ export function DashboardApp() {
               {/* Job Cards Grid */}
               {filteredJobs.length === 0 ? (
                 <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-400">
-                  No jobs match your current filters. Lower the minimum score or click
-                  &ldquo;Scan 3 Sites Now&rdquo;.
+                  No jobs match your current filters. Try another keyword or a lower minimum score.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -434,7 +441,7 @@ export function DashboardApp() {
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-300">
-                                {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
+                                {job.site} · {capabilities.readOnly ? 'Snapshot' : job.isLiveScraped ? 'Live' : 'Demo'}
                               </span>
                               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
                                 {job.contractType}
@@ -531,7 +538,7 @@ export function DashboardApp() {
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-400">
-                            {job.company} • {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
+                            {job.company} • {job.site} · {capabilities.readOnly ? 'Snapshot' : job.isLiveScraped ? 'Live' : 'Demo'}
                           </p>
                           <select
                             disabled={capabilities.readOnly}
@@ -559,12 +566,21 @@ export function DashboardApp() {
             </div>
           )}
 
-          {activeNav === 'cv' && capabilities.readOnly && (
-            <section className="glass-panel rounded-2xl p-5">
-              <h2 className="font-bold">Fictional CV · uploads and edits are local only</h2>
-              <p className="mt-4 whitespace-pre-wrap text-sm">{profile.cvText}</p>
-            </section>
+          {capabilities.readOnly && (
+            <div hidden={activeNav !== 'cv'}>
+              <VisitorProfile profile={profile} onView={() => setActiveNav('feed')} onChange={upload => {
+                const session = publicSession(jobs, upload);
+                setSelectedJob(null);
+                setProfile(session.profile);
+                setJobs(session.jobs);
+                setMinScore(1);
+                setSearchQuery('');
+                setSelectedRole('All');
+                setSelectedSite('All');
+              }} />
+            </div>
           )}
+
           {activeNav === 'cv' && !capabilities.readOnly && (
             <CVParserLab
               profile={profile}

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "stage-674321fdba505b91",
+    "site": "Welcome to the Jungle",
+    "title": "Assistant Sales & Marketing",
+    "company": "Extreme Agency",
+    "location": "Clichy",
+    "publishedAt": "2026-12-11T08:43:10Z",
+    "url": "https://www.welcometothejungle.com/fr/companies/extreme/jobs/assistant-chef-de-projet_clichy",
+    "description": "Support Loopz with CRM setup, sales prospecting, lead tracking and social media. Six months from January 2027."
+  },
+  {
+    "id": "stage-59024e574b2bc0fc",
+    "site": "Welcome to the Jungle",
+    "title": "Stagiaire Chargé(e) de Projets e-commerce - 6 mois",
+    "company": "COSMO5",
+    "location": "Paris",
+    "publishedAt": "2026-12-11T01:00:27Z",
+    "url": "https://www.welcometothejungle.com/fr/companies/groupe-cosmo5/jobs/stagiaire-charge-de-projets-e-commerce_paris",
+    "description": "Coordinate e-commerce projects, update site promotions and review online performance and competitors over six months."
+  },
+  {
+    "id": "stage-34b098461b704251",
+    "site": "Welcome to the Jungle",
+    "title": "Assistant commercial/marketing F/H",
+    "company": "Extreme Agency",
+    "location": "Clichy",
+    "publishedAt": "2026-12-10T09:06:37Z",
+    "url": "https://www.welcometothejungle.com/fr/companies/extreme/jobs/assistant-commercial-marketing-f-h_clichy",
+    "description": "Coordinate promotions, supplier budgets, newsletters, social media content and trade show preparation."
+  },
+  {
+    "id": "stage-0a15c888d3ff9eb5",
+    "site": "Welcome to the Jungle",
+    "title": "Stage - Chef.fe de projet Marketing & Communication",
+    "company": "Goodeed",
+    "location": "Paris",
+    "publishedAt": "2026-12-08T12:52:41Z",
+    "url": "https://www.welcometothejungle.com/fr/companies/goodeed/jobs/stage-chef-fe-de-projet-marketing-et-developpement_paris",
+    "description": "Develop creative campaigns and B2B marketing communications, prepare proposals and work with clients. Five to six months from January 2027."
+  },
+  {
+    "id": "stage-7cb37719d725cc72",
+    "site": "HelloWork",
+    "title": "Stage - Marketing Segment Assistant H/F",
+    "company": "Tereos",
+    "location": "Moussy-le-Vieux",
+    "publishedAt": "2026-12-13T00:08:03Z",
+    "url": "https://www.hellowork.com/fr-fr/emplois/84329980.html",
+    "description": "Research B2B nutrition and health markets, assess growth opportunities and support positioning. Excel and PowerPoint. Six months."
+  },
+  {
+    "id": "stage-dd32f0c5c28a1438",
+    "site": "HelloWork",
+    "title": "Stage - Marketing & Communication Btob H/F",
+    "company": "Tereos",
+    "location": "Moussy-le-Vieux",
+    "publishedAt": "2026-12-13T00:07:26Z",
+    "url": "https://www.hellowork.com/fr-fr/emplois/84329984.html",
+    "description": "Create marketing content for brochures, newsletters, web and social media, including LinkedIn. Six months."
+  },
+  {
+    "id": "stage-d3dc1b57826a0113",
+    "site": "HelloWork",
+    "title": "Stage Marketing Stratégique et Digital H/F",
+    "company": "Arkema",
+    "location": "Puteaux",
+    "publishedAt": "2026-12-03T13:16:05Z",
+    "url": "https://www.hellowork.com/fr-fr/emplois/86139953.html",
+    "description": "Support digital marketing for specialty surfactants, improve SEO and develop website content. Six months from January 2027."
+  },
+  {
+    "id": "stage-8ac6af08c73af2ee",
+    "site": "HelloWork",
+    "title": "Stage - Assistant Chef de Projet Digital & E-Commerce H/F",
+    "company": "BAT France",
+    "location": "Paris",
+    "publishedAt": "2026-12-04T12:25:27Z",
+    "url": "https://www.hellowork.com/fr-fr/emplois/86175610.html",
+    "description": "Coordinate e-commerce projects, A/B Testing and performance analysis. Excel and PowerPoint. Six months from March 2027."
+  },
+  {
+    "id": "stage-2e83ca350785528e",
+    "site": "HelloWork",
+    "title": "Assistant Chef de Projet Digital et Parcours E-Commerce - Stage H/F",
+    "company": "SNCF Connect & Tech",
+    "location": "Saint-Denis",
+    "publishedAt": "2026-12-07T00:07:18Z",
+    "url": "https://www.hellowork.com/fr-fr/emplois/85234427.html",
+    "description": "Study customer journeys, conversion and engagement for web and mobile. CRO, A/B Testing and Google Analytics. Six months."
+  },
+  {
+    "id": "stage-4a4c6b893c1aba0a",
+    "site": "HelloWork",
+    "title": "Data Analyst Prévisions & Supply Chain E-Commerce en Stage H/F",
+    "company": "Carrefour",
+    "location": "Massy",
+    "publishedAt": "2026-12-03T00:06:42Z",
+    "url": "https://www.hellowork.com/fr-fr/emplois/86119090.html",
+    "description": "Forecast e-commerce demand using Python, SQL and BigQuery for supply chain planning. Six months from March 2027."
+  }
+]

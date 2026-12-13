@@ -253,7 +253,7 @@ export function ApplicationDrawer({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-xs font-medium text-cyan-300">
-                  {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
+                  {job.site} · {readOnly ? 'Snapshot' : job.isLiveScraped ? 'Live' : 'Demo'}
                 </span>
                 <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs text-slate-300">
                   {job.contractType}
@@ -357,7 +357,7 @@ export function ApplicationDrawer({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  {readOnly ? 'Demo score' : analyzing ? 'Grading with Gemini...' : 'Re-grade with Gemini'}
+                  {readOnly ? 'Local score' : analyzing ? 'Grading with Gemini...' : 'Re-grade with Gemini'}
                 </button>
               </div>
 
@@ -407,6 +407,7 @@ export function ApplicationDrawer({
                     Matched Strengths
                   </h4>
                   <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-300">
+                    {match && !match.strengths.length && <li>No shared keywords detected.</li>}
                     {(match?.strengths || []).map((s, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
@@ -421,6 +422,7 @@ export function ApplicationDrawer({
                     Gaps & Missing ATS Keywords
                   </h4>
                   <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-300">
+                    {match && !match.gaps.length && <li>No missing keywords detected.</li>}
                     {(match?.gaps || []).map((g, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -594,16 +596,14 @@ export function ApplicationDrawer({
                     Tailored CV Improvement Suggestions
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Review each AI recommendation and approve the bullet adjustments you want
-                    to include for {job.company}.
+                    Review these suggestions for {job.company}. Use only examples you can verify.
                   </p>
                 </div>
               </div>
 
               {(match?.cvSuggestions || []).length === 0 ? (
                 <div className="glass-card rounded-xl p-6 text-center text-sm text-slate-400">
-                  Click &ldquo;Re-grade with Gemini&rdquo; in the CV Match tab to generate
-                  tailored CV bullet suggestions for this posting.
+                  No shared keywords detected. Describe a relevant project if you have one. Avoid claiming skills you have not used.
                 </div>
               ) : (
                 <div className="space-y-4">
