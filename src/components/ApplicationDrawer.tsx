@@ -27,6 +27,7 @@ import { ScoreRing } from './ScoreRing';
 interface ApplicationDrawerProps {
   job: JobPosting | null;
   cvVersion?: string;
+  readOnly: boolean;
   gmailConfigured: boolean;
   defaultLanguage: CoverLetterLanguage;
   onClose: () => void;
@@ -36,6 +37,7 @@ interface ApplicationDrawerProps {
 export function ApplicationDrawer({
   job,
   cvVersion,
+  readOnly,
   gmailConfigured,
   defaultLanguage,
   onClose,
@@ -112,7 +114,7 @@ export function ApplicationDrawer({
     setSubject(cached?.subject ?? '');
     setBody(cached?.body ?? '');
     setGeneratingLetter(pending.current.has(target));
-    if (pending.current.has(target) || (cached && !regenerate)) return;
+    if (readOnly || pending.current.has(target) || (cached && !regenerate)) return;
     pending.current.add(target);
     setGeneratingLetter(true);
     try {
@@ -347,7 +349,7 @@ export function ApplicationDrawer({
                 </div>
                 <button
                   onClick={handleAnalyze}
-                  disabled={analyzing}
+                  disabled={readOnly || analyzing}
                   className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
                 >
                   {analyzing ? (
@@ -355,7 +357,7 @@ export function ApplicationDrawer({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  {analyzing ? 'Grading with Gemini...' : 'Re-grade with Gemini'}
+                  {readOnly ? 'Demo score' : analyzing ? 'Grading with Gemini...' : 'Re-grade with Gemini'}
                 </button>
               </div>
 
@@ -490,7 +492,7 @@ export function ApplicationDrawer({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleGenerateLetter(language, !!body)}
-                    disabled={generatingLetter || saving || sending}
+                    disabled={readOnly || generatingLetter || saving || sending}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-3.5 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
                   >
                     {generatingLetter ? (
@@ -498,7 +500,7 @@ export function ApplicationDrawer({
                     ) : (
                       <Sparkles className="h-3.5 w-3.5" />
                     )}
-                    {generatingLetter ? 'Generating…' : body ? 'Regenerate Cover Letter' : 'Generate Cover Letter'}
+                    {readOnly ? 'Template preview' : generatingLetter ? 'Generating…' : body ? 'Regenerate Cover Letter' : 'Generate Cover Letter'}
                   </button>
                   <button
                     onClick={handleCopy}
@@ -519,7 +521,7 @@ export function ApplicationDrawer({
                   </label>
                   <input
                     type="email"
-                    value={recipientEmail}
+                    readOnly={readOnly} value={recipientEmail}
                     onChange={(e) => setRecipientEmail(e.target.value)}
                     placeholder="hr@example.com"
                     className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400/50 focus:outline-none"
@@ -532,7 +534,7 @@ export function ApplicationDrawer({
                   </label>
                   <input
                     type="text"
-                    disabled={generatingLetter} value={subject}
+                    readOnly={readOnly} disabled={generatingLetter} value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="Click 'Generate Cover Letter' to draft with Gemini..."
                     className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400/50 focus:outline-none"
@@ -545,7 +547,7 @@ export function ApplicationDrawer({
                   </label>
                   <textarea
                     rows={12}
-                    disabled={generatingLetter} value={body}
+                    readOnly={readOnly} disabled={generatingLetter} value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder="Generate a personalized cover letter in English or French, then review and edit it here before confirming Gmail dispatch..."
                     className="w-full rounded-xl border border-white/10 bg-black/30 p-3.5 text-sm leading-relaxed text-slate-100 placeholder-slate-500 focus:border-cyan-400/50 focus:outline-none"
@@ -557,7 +559,7 @@ export function ApplicationDrawer({
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <button
                   onClick={() => handleSaveEdits('tailored')}
-                  disabled={saving || generatingLetter || !body || !subject}
+                  disabled={readOnly || saving || generatingLetter || !body || !subject}
                   className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
                 >
                   {saving ? 'Saving...' : 'Save Draft'}
@@ -568,7 +570,7 @@ export function ApplicationDrawer({
                     setConfirmChecked(false);
                     setShowSendConfirm(true);
                   }}
-                  disabled={generatingLetter || !subject || !body || !recipientEmail}
+                  disabled={readOnly || !gmailConfigured || generatingLetter || !subject || !body || !recipientEmail}
                   className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:opacity-40"
                 >
                   <Mail className="h-4 w-4" />
@@ -578,9 +580,7 @@ export function ApplicationDrawer({
 
               {!gmailConfigured && (
                 <p className="rounded-xl border border-amber-400/20 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
-                  Note: <code>GMAIL_USER</code> and <code>GMAIL_APP_PASSWORD</code> are not
-                  yet set in <code>.env</code>. You can draft & preview everything now, and add
-                  your Gmail App Password when ready to send live emails.
+                  Gmail sending is disabled. Local sending requires credentials, explicit opt-in and confirmation.
                 </p>
               )}
             </div>
@@ -623,6 +623,7 @@ export function ApplicationDrawer({
 
                         <div className="flex items-center gap-2">
                           <button
+                            disabled={readOnly}
                             onClick={() => toggleSuggestionApproval(sug.id, true)}
                             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                               sug.approved
@@ -634,6 +635,7 @@ export function ApplicationDrawer({
                             Approve
                           </button>
                           <button
+                            disabled={readOnly}
                             onClick={() => toggleSuggestionApproval(sug.id, false)}
                             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                               sug.approved === false

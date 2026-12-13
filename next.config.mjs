@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ['pdf-parse', 'mammoth', 'nodemailer'],
+  serverExternalPackages: ['pdf-parse', 'mammoth', 'nodemailer'],
+  outputFileTracingExcludes: {
+    '/*': ['./data/**/*', './uploads/**/*', './.env*', './credentials/**/*', './secrets/**/*'],
   },
 };
 

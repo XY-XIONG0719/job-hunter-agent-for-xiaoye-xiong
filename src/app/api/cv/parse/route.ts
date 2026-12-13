@@ -1,3 +1,4 @@
+import { privateAccessDenied } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { updateDatabase } from '@/lib/bootstrap';
 import { parseCVBuffer } from '@/lib/cv-parser';
@@ -6,6 +7,8 @@ import { syncCv } from '@/lib/store';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const denied = privateAccessDenied(req);
+  if (denied) return denied;
   try {
     const formData = await req.formData();
     const file = formData.get('file');

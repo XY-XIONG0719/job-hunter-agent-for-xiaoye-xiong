@@ -33,7 +33,7 @@ fi
 
 # Accept only empty assignments and comments in the staged template.
 template=$(git show :.env.example)
-if grep -Ev '^(#.*|[[:space:]]*|(GEMINI_API_KEY|GMAIL_USER|GMAIL_APP_PASSWORD|CRON_SECRET)=)$' <<< "$template" >/dev/null; then
+if grep -Ev '^(#.*|[[:space:]]*|(GEMINI_API_KEY|ENABLE_GMAIL_SEND|GMAIL_USER|GMAIL_APP_PASSWORD|CRON_SECRET)=)$' <<< "$template" >/dev/null; then
   echo "ABORTED: Invalid .env.example. Leave all values empty."
   exit 1
 fi

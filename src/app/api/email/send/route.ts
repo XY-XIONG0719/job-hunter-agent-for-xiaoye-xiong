@@ -1,16 +1,20 @@
+import { privateAccessDenied } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { getAppDatabase, updateDatabase } from '@/lib/bootstrap';
-import { sendApplicationViaGmail } from '@/lib/gmail';
+import { isGmailConfigured, sendApplicationViaGmail } from '@/lib/gmail';
 
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const denied = privateAccessDenied(req);
+  if (denied) return denied;
+  if (!isGmailConfigured()) return NextResponse.json({ error: 'Email sending disabled.' }, { status: 403 });
   try {
     const body = await req.json();
     const { jobId, to, subject, letterBody, confirmed } = body ?? {};
 
-    if (!confirmed) {
+    if (confirmed !== true) {
       return NextResponse.json(
         {
           error:

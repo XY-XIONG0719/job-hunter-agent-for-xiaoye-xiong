@@ -1,3 +1,4 @@
+import { privateAccessDenied } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { getAppDatabase, updateDatabase } from '@/lib/bootstrap';
 import { generateCoverLetter } from '@/lib/gemini';
@@ -5,11 +6,14 @@ import { CoverLetterLanguage, JobPosting } from '@/lib/types';
 
 const pending = new Map<string, Promise<JobPosting>>();
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = privateAccessDenied(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     const { profile, jobs } = await getAppDatabase();
-    const job = jobs.find(j => j.id === params.id);
+    const { id } = await params;
+    const job = jobs.find(j => j.id === id);
     if (!job) return NextResponse.json({ error: 'Job not found' }, { status: 404 });
     if (body.cvVersion && body.cvVersion !== profile.cvVersion) {
       return NextResponse.json({ error: 'CV changed. Refresh and retry.' }, { status: 409 });

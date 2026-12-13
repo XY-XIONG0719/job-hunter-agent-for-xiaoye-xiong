@@ -2,18 +2,19 @@
   "name": "job-hunter-agent",
   "version": "1.0.0",
   "private": true,
-  "description": "Job Hunter Agent for Alex Example — 4x/day AI job aggregator, 1-10 CV matcher, cover letter studio, CV parser, and Gmail dispatcher.",
+  "description": "Local internship search, CV matching and cover letter studio with a read-only public demo.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test tests/internships.cjs"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",
     "mammoth": "^1.8.0",
-    "next": "14.2.15",
-    "nodemailer": "^6.9.16",
+    "next": "15.5.29",
+    "nodemailer": "10.6.7",
     "pdf-parse": "^1.1.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -28,5 +29,10 @@
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "typescript": "^5.6.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.35"
+    }
   }
 }

@@ -18,7 +18,9 @@ export interface GmailSendResult {
 }
 
 export function isGmailConfigured(): boolean {
-  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+  return process.env.NODE_ENV === 'development' && !process.env.VERCEL &&
+    process.env.ENABLE_GMAIL_SEND === 'true' &&
+    Boolean(process.env.GMAIL_USER?.trim() && process.env.GMAIL_APP_PASSWORD?.trim());
 }
 
 export async function sendApplicationViaGmail(
@@ -33,7 +35,7 @@ export async function sendApplicationViaGmail(
   const gmailUser = process.env.GMAIL_USER;
   const gmailPass = process.env.GMAIL_APP_PASSWORD;
 
-  if (!gmailUser || !gmailPass) {
+  if (!isGmailConfigured() || !gmailUser || !gmailPass) {
     throw new Error(
       'Gmail credentials are not configured. Please add GMAIL_USER and GMAIL_APP_PASSWORD to your .env file (or Vercel Environment Variables) using a Google App Password.'
     );

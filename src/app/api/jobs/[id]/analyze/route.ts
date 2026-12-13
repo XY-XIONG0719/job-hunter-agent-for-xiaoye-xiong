@@ -1,14 +1,17 @@
+import { privateAccessDenied } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { getAppDatabase, updateDatabase } from '@/lib/bootstrap';
 import { gradeJobCompatibility } from '@/lib/gemini';
 
 
 export async function POST(
-  _req: Request,
-  context: { params: { id: string } }
+  req: Request,
+  context: { params: Promise<{ id: string }> }
 ) {
+  const denied = privateAccessDenied(req);
+  if (denied) return denied;
   try {
-    const jobId = context.params.id;
+    const jobId = (await context.params).id;
     const db = await getAppDatabase();
 
     const idx = db.jobs.findIndex((j) => j.id === jobId);

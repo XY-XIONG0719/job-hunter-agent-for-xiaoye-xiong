@@ -52,22 +52,7 @@ const KANBAN_COLUMNS: Array<{
   { id: 'interview', label: 'Interview', accent: 'border-cyan-400/40 text-cyan-200' },
 ];
 
-const PARIS_SCHEDULE_SLOTS = ['08:00', '12:00', '16:00', '20:00'];
-
-function getNextParisRunLabel(): string {
-  const now = new Date();
-  const parisTime = new Date(
-    now.toLocaleString('en-US', { timeZone: 'Europe/Paris' })
-  );
-  const currentMins = parisTime.getHours() * 60 + parisTime.getMinutes();
-  const slotMins = [8 * 60, 12 * 60, 16 * 60, 20 * 60];
-  const next = slotMins.find((m) => m > currentMins);
-  if (next !== undefined) {
-    const h = String(Math.floor(next / 60)).padStart(2, '0');
-    return `Today ${h}:00 Paris`;
-  }
-  return 'Tomorrow 08:00 Paris';
-}
+const SCHEDULE_SLOTS = ['07:15', '11:15', '15:15', '19:15'];
 
 export function DashboardApp() {
   const [loading, setLoading] = useState(true);
@@ -76,10 +61,12 @@ export function DashboardApp() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [runs, setRuns] = useState<ScheduleRunLog[]>([]);
   const [capabilities, setCapabilities] = useState<{
+    readOnly: boolean;
     geminiConfigured: boolean;
     gmailConfigured: boolean;
     gmailUserMasked: string | null;
   }>({
+    readOnly: true,
     geminiConfigured: false,
     gmailConfigured: false,
     gmailUserMasked: null,
@@ -239,15 +226,15 @@ export function DashboardApp() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="glass-card flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs">
                 <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                <span className="text-slate-400">4x/Day Cron:</span>
+                <span className="text-slate-400">Mode</span>
                 <span className="font-mono font-semibold text-emerald-300">
-                  {getNextParisRunLabel()}
+                  {capabilities.readOnly ? 'Read-only demo' : 'Local workspace'}
                 </span>
               </div>
 
               <button
                 onClick={handleRunScan}
-                disabled={scanning}
+                disabled={scanning || capabilities.readOnly}
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:brightness-110 disabled:opacity-50"
               >
                 {scanning ? (
@@ -255,7 +242,7 @@ export function DashboardApp() {
                 ) : (
                   <RefreshCw className="h-4 w-4" />
                 )}
-                {scanning ? 'Scanning 3 Sites...' : 'Scan 3 Sites Now'}
+                {capabilities.readOnly ? 'Local scan only' : scanning ? 'Scanning 3 Sites...' : 'Scan 3 Sites Now'}
               </button>
             </div>
           </div>
@@ -266,7 +253,7 @@ export function DashboardApp() {
               { id: 'feed', label: 'Internship / Stage', icon: Briefcase, badge: metrics.total },
               { id: 'kanban', label: 'Application Pipeline', icon: Kanban },
               { id: 'cv', label: 'CV Parser Lab (PDF / Word)', icon: FileSearch },
-              { id: 'schedule', label: '4x/Day Schedule & System', icon: CalendarClock },
+              { id: 'schedule', label: 'Schedule & System', icon: CalendarClock },
             ].map((item) => {
               const Icon = item.icon;
               const active = activeNav === item.id;
@@ -547,6 +534,7 @@ export function DashboardApp() {
                             {job.company} • {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
                           </p>
                           <select
+                            disabled={capabilities.readOnly}
                             value={job.status}
                             onChange={(e) =>
                               handleMoveStatus(
@@ -571,7 +559,13 @@ export function DashboardApp() {
             </div>
           )}
 
-          {activeNav === 'cv' && (
+          {activeNav === 'cv' && capabilities.readOnly && (
+            <section className="glass-panel rounded-2xl p-5">
+              <h2 className="font-bold">Fictional CV · uploads and edits are local only</h2>
+              <p className="mt-4 whitespace-pre-wrap text-sm">{profile.cvText}</p>
+            </section>
+          )}
+          {activeNav === 'cv' && !capabilities.readOnly && (
             <CVParserLab
               profile={profile}
               onProfileSaved={(updated, regraded) => {
@@ -593,19 +587,19 @@ export function DashboardApp() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-base font-bold text-white">
-                        4x Daily Automated Search Schedule (Europe/Paris)
+                        Optional GitHub Actions schedule
                       </h3>
                       <p className="mt-1 text-xs text-slate-400">
-                        Configured via Vercel Cron (<code>/api/cron</code>) for three public sources.
+                        Requires separate setup. Scheduled scans report counts only.
                       </p>
                     </div>
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-                      Active Cron
+                      Optional
                     </span>
                   </div>
 
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {PARIS_SCHEDULE_SLOTS.map((slot, i) => (
+                    {SCHEDULE_SLOTS.map((slot, i) => (
                       <div
                         key={slot}
                         className="glass-card rounded-xl border-cyan-400/20 p-3.5 text-center"
@@ -616,7 +610,7 @@ export function DashboardApp() {
                         <p className="mt-1 font-mono text-lg font-extrabold text-cyan-300">
                           {slot}
                         </p>
-                        <p className="text-[11px] text-slate-500">Europe/Paris</p>
+                        <p className="text-[11px] text-slate-500">UTC</p>
                       </div>
                     ))}
                   </div>
@@ -649,7 +643,7 @@ export function DashboardApp() {
                           : 'text-amber-300'
                       }`}
                     >
-                      {capabilities.geminiConfigured ? 'Connected' : 'Fallback Mode'}
+                      {capabilities.geminiConfigured ? 'Configured' : 'Local scoring'}
                     </span>
                   </div>
 
@@ -664,7 +658,7 @@ export function DashboardApp() {
                     >
                       {capabilities.gmailConfigured
                         ? capabilities.gmailUserMasked || 'Ready'
-                        : 'Needs .env App Password'}
+                        : 'Disabled'}
                     </span>
                   </div>
 
@@ -728,6 +722,7 @@ export function DashboardApp() {
         key={selectedJob?.id + ":" + profile.cvVersion}
         cvVersion={profile.cvVersion}
         job={selectedJob}
+        readOnly={capabilities.readOnly}
         gmailConfigured={capabilities.gmailConfigured}
         defaultLanguage={profile.defaultLanguage || 'en'}
         onClose={() => setSelectedJob(null)}

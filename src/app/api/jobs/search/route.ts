@@ -1,3 +1,4 @@
+import { privateAccessDenied } from '@/lib/access';
 import { isInternship } from '@/lib/target';
 import { NextResponse } from 'next/server';
 import { executeJobScan, getAppDatabase, updateDatabase } from '@/lib/bootstrap';
@@ -7,6 +8,8 @@ import { gradeJobCompatibility } from '@/lib/gemini';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
+  const denied = privateAccessDenied(req);
+  if (denied) return denied;
   try {
     const body = await req.json().catch(() => ({}));
     const regradeAll = Boolean(body?.regradeAll);

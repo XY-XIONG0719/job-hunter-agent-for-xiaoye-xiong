@@ -1,13 +1,16 @@
+import { privateAccessDenied } from '@/lib/access';
 import { NextResponse } from 'next/server';
 import { updateDatabase } from '@/lib/bootstrap';
 
 
 export async function PATCH(
   req: Request,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
+  const denied = privateAccessDenied(req);
+  if (denied) return denied;
   try {
-    const jobId = context.params.id;
+    const jobId = (await context.params).id;
     const body = await req.json();
     const job = await updateDatabase(body.cvVersion, db => {
       const current = db.jobs.find(j => j.id === jobId);

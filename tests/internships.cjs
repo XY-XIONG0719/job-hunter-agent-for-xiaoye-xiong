@@ -26,7 +26,10 @@ const upload = require('../src/app/api/cv/parse/route').POST;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-test-'));
 const cwd = process.cwd();
 process.chdir(dir);
+process.env.NODE_ENV = 'development';
 delete process.env.VERCEL;
+delete process.env.ENABLE_GMAIL_SEND;
+const headers = { host: 'localhost', origin: 'http://localhost' };
 delete process.env.GEMINI_API_KEY;
 test.after(() => {
   process.chdir(cwd);
@@ -38,8 +41,8 @@ const jobs = demoInternships();
 const job = jobs[0];
 const db = { profile, jobs, runs: [] };
 syncCv(db);
-const request = data => new Request('http://localhost/', { method: 'POST', body: JSON.stringify(data) });
-const draft = (language, id = job.id, regenerate = false) => letter(request({ language, regenerate, cvVersion: profile.cvVersion }), { params: { id } });
+const request = data => new Request('http://localhost/', { method: 'POST', headers, body: JSON.stringify(data) });
+const draft = (language, id = job.id, regenerate = false) => letter(request({ language, regenerate, cvVersion: profile.cvVersion }), { params: Promise.resolve({ id }) });
 const response = data => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(data) }] } }] });
 function check(d, lang) {
   assert.equal(d.language, lang);
@@ -105,7 +108,7 @@ test('Upload invalidates a current score and draft even with no detected skills'
   await writeDatabase(current);
   const form = new FormData();
   form.set('file', new File(['Sam Demo\nStudent project on museum visitor interviews and community events.'], 'fictional.txt'));
-  const res = await upload(new Request('http://localhost/', { method: 'POST', body: form }));
+  const res = await upload(new Request('http://localhost/', { method: 'POST', headers, body: form }));
   assert.equal(res.status, 200);
   const next = await getAppDatabase();
   assert.deepEqual(next.profile.detectedSkills, []);
@@ -185,4 +188,73 @@ test('Blocked or empty responses leave only clearly labelled demo records', asyn
   assert.equal(result.liveSitesCount, 0);
   assert.equal(result.jobs.length, 9);
   assert.ok(result.jobs.every(j => !j.isLiveScraped && !j.recipientEmail && !j.publishedAt));
+});
+
+test('Production and Vercel previews expose only fixtures, without private operations or outbound calls', async () => {
+  const state = require('../src/app/api/state/route');
+  const handlers = [
+    save, upload, letter,
+    require('../src/app/api/jobs/search/route').POST,
+    require('../src/app/api/jobs/[id]/route').PATCH,
+    require('../src/app/api/jobs/[id]/analyze/route').POST,
+    require('../src/app/api/email/send/route').POST,
+  ];
+  let outbound = 0;
+  global.fetch = async () => { outbound++; throw Error('unexpected network request'); };
+  process.env.GEMINI_API_KEY = 'test-only';
+  process.env.GMAIL_USER = 'private@example.invalid';
+  process.env.GMAIL_APP_PASSWORD = 'test-only';
+  process.env.ENABLE_GMAIL_SEND = 'true';
+  try {
+    for (const mode of ['production', 'development']) {
+      process.env.NODE_ENV = mode;
+      if (mode === 'development') process.env.VERCEL = '1';
+      const response = await state.GET(new Request('http://localhost/', { headers }));
+      const demo = await response.json();
+      assert.equal(demo.capabilities.readOnly, true);
+      assert.equal(demo.capabilities.gmailConfigured, false);
+      assert.equal(demo.profile.cvText, DEFAULT_PROFILE.cvText);
+      assert.doesNotMatch(JSON.stringify(demo), /Sam Demo|private@example|test-only/);
+      assert.equal(demo.jobs.length, 9);
+      assert.ok(demo.jobs.every(j => !j.isLiveScraped && j.match.engine === 'heuristic' &&
+        j.coverLetters.en.engine === 'template' && j.coverLetters.fr.language === 'fr'));
+      for (const fn of handlers) {
+        const denied = await fn(request({ confirmed: true }), { params: Promise.resolve({ id: job.id }) });
+        assert.equal(denied.status, 403);
+      }
+    }
+    assert.equal(outbound, 0);
+  } finally {
+    process.env.NODE_ENV = 'development';
+    for (const k of ['VERCEL','GEMINI_API_KEY','GMAIL_USER','GMAIL_APP_PASSWORD','ENABLE_GMAIL_SEND']) delete process.env[k];
+  }
+});
+
+test('Local cross-origin requests, disabled Gmail and non-boolean confirmation are rejected', async () => {
+  const send = require('../src/app/api/email/send/route').POST;
+  const external = new Request('http://localhost/', { method: 'POST', headers: { ...headers, origin: 'https://example.invalid' } });
+  assert.equal((await save(external)).status, 403);
+  assert.equal((await send(request({ confirmed: true }))).status, 403);
+  process.env.GMAIL_USER = 'test@example.invalid';
+  process.env.GMAIL_APP_PASSWORD = 'test-only';
+  process.env.ENABLE_GMAIL_SEND = 'true';
+  assert.equal((await send(request({ confirmed: 'false' }))).status, 400);
+  delete process.env.ENABLE_GMAIL_SEND;
+});
+
+test('Cron fails closed and returns only aggregate live counts on authorization', async () => {
+  const cron = require('../src/app/api/cron/route').GET;
+  let calls = 0;
+  global.fetch = async () => { calls++; return new Response(''); };
+  const get = token => cron(new Request('https://demo.invalid/api/cron', { headers: { authorization: 'Bearer ' + token } }));
+  delete process.env.CRON_SECRET;
+  assert.equal((await get('undefined')).status, 401);
+  process.env.CRON_SECRET = 'x'.repeat(40);
+  assert.equal((await get('y'.repeat(40))).status, 401);
+  assert.equal(calls, 0);
+  const data = await (await get(process.env.CRON_SECRET)).json();
+  assert.deepEqual(Object.keys(data), ['total','sources']);
+  assert.equal(data.total, 0);
+  assert.ok(calls > 0);
+  delete process.env.CRON_SECRET;
 });

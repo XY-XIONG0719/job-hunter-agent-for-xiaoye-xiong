@@ -15,7 +15,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Job Hunter Agent — Internships',
   description:
-    'Paris and Île-de-France marketing internship search scanning Welcome to the Jungle, France Travail and HelloWork 4x/day with Gemini CV grading, cover letter studio, and Gmail dispatching.',
+    'Interactive marketing internship demonstration with fictional candidate data, CV matching and bilingual cover letters.',
 };
 
 export default function RootLayout({

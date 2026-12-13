@@ -1,0 +1,23 @@
+name: Optional internship counts
+on:
+  schedule:
+    - cron: '15 7,11,15,19 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  scan:
+    if: github.event.repository.private == false && vars.DEMO_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request public listing counts
+        env:
+          DEMO_HOST: ${{ vars.DEMO_HOST }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -eu
+          [[ "$DEMO_HOST" =~ ^[a-zA-Z0-9-]+\.vercel\.app$ ]]
+          [[ ${#CRON_SECRET} -ge 32 ]]
+          curl --silent --show-error --fail --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "https://$DEMO_HOST/api/cron"

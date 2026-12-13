@@ -14,7 +14,7 @@ export function computeCvVersion(cvText: string): string {
     .slice(0, 12);
 }
 
-export const DEFAULT_CV_TEXT = `[DEMO CV TEMPLATE — Upload your personal PDF or Word (.docx) CV in the CV Parser Lab]
+export const DEFAULT_CV_TEXT = `[DEMO CV TEMPLATE — Fictional student profile]
 
 CANDIDATE: Alex Example
 Location: Paris, France
@@ -30,7 +30,7 @@ export const DEFAULT_PROFILE: CandidateProfile = {
   location: region,
   targetRoles: roles,
   defaultLanguage: 'en',
-  cvFileName: 'Demo_Template_CV.txt (Upload your own PDF/Word CV)',
+  cvFileName: 'Demo_Template_CV.txt',
   cvText: DEFAULT_CV_TEXT,
   cvVersion: computeCvVersion(DEFAULT_CV_TEXT),
   detectedSkills: extractMetadataFromText(DEFAULT_CV_TEXT).detectedSkills,
@@ -38,9 +38,8 @@ export const DEFAULT_PROFILE: CandidateProfile = {
 };
 
 function getDbFilePath(): string {
-  // Vercel serverless filesystem is read-only outside /tmp
-  if (process.env.VERCEL) {
-    return '/tmp/job-hunter-db.json';
+  if (process.env.NODE_ENV !== 'development' || process.env.VERCEL) {
+    throw new Error('Private storage is local only.');
   }
   return path.join(process.cwd(), 'data', 'db.json');
 }
