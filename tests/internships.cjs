@@ -112,25 +112,6 @@ test('Upload invalidates a current score and draft even with no detected skills'
   assert.ok(!next.jobs[0].match && !next.jobs[0].coverLetters && !next.jobs[0].coverLetter);
 });
 
-test('Five portal queries, regional internships without dates, no CDI or outside jobs', async () => {
-  const sites = new Set();
-  global.fetch = async url => {
-    sites.add(new URL(url).hostname);
-    assert.match(decodeURIComponent(url), /stage /);
-    const item = { '@type': 'JobPosting', title: 'Stage Marketing', hiringOrganization: { name: 'Fiction' },
-      jobLocation: { address: { addressLocality: 'Nanterre' } }, url: url.split('?')[0] };
-    return new Response('<script type="application/ld+json">' + JSON.stringify([item,
-      { ...item, title: 'Marketing CDI', url: url + 'cdi' },
-      { ...item, jobLocation: { address: { addressLocality: 'Lyon' } }, url: url + 'lyon' },
-    ]) + '</script>');
-  };
-  const result = await searchAllFiveJobSites(profile.targetRoles, profile.location);
-  assert.equal(sites.size, 5);
-  assert.equal(result.liveSitesCount, 5);
-  assert.equal(result.jobs.length, 5);
-  assert.ok(result.jobs.every(j => j.location === 'Nanterre' && j.contractType === 'Stage'));
-});
-
 test('Legacy profile migration preserves CV and past applications while adding internship listings', async () => {
   const legacy = { ...profile, headline: 'Old target', cvVersion: undefined, targetRoles: ['Marketing Manager'] };
   await writeDatabase({ profile: legacy, jobs: [{ ...job, contractType: 'CDI', id: 'legacy', status: 'applied', match: { overallScore: 9 } }], runs: [] });
@@ -140,4 +121,68 @@ test('Legacy profile migration preserves CV and past applications while adding i
   assert.equal(next.jobs[0].status, 'applied');
   assert.equal(next.jobs[0].match, undefined);
   assert.ok(next.jobs.slice(1).length && next.jobs.slice(1).every(j => j.contractType === 'Stage'));
+});
+
+test('Public cards and JSON-LD: filter by region, contract and original URL, then match and rescan', async () => {
+  const calls = new Set();
+  const hit = {
+    slug: 'stage_paris', organization: { slug: 'demo', name: 'Fiction' },
+    name: 'Stage Marketing', offices: [{ city: 'Paris', state: 'Île-de-France' }],
+    contract_type: 'internship', summary: 'Google Ads', key_missions: ['SEO'],
+  };
+  const hits = [hit, { ...hit, slug: 'no_link' }, { ...hit, offices: [{ city: 'Lyon' }] }];
+  const state = { queries: [{ state: { data: { results: [{ hits }] } } }] };
+  const ft = (id, contract) => `<a href="/offres/recherche/detail/${id}">
+    <span class="media-heading-title">Stage Marketing</span>
+    <p class="subtext">Fiction &amp; Co - <span>92 - Nanterre</span></p>
+    <p class="description">SEO</p><p class="contrat">${contract}<span>6 mois</span></p></a>`;
+  global.fetch = async url => {
+    const { hostname, pathname } = new URL(url);
+    calls.add(hostname);
+    if (hostname === 'www.welcometothejungle.com') {
+      return new Response(`<a href="/fr/companies/demo/jobs/stage_paris"></a>
+window.__INITIAL_DATA__ = ${JSON.stringify(JSON.stringify(state))}
+`);
+    }
+    if (hostname === 'candidat.francetravail.fr') return new Response(ft(1, 'CDD') + ft(2, 'Stage'));
+    if (pathname.endsWith('recherche.html')) {
+      return new Response([1, 2, 3].map(id =>
+        `<a href="/fr-fr/emplois/${id}.html" title="Stage Marketing" data-cy="offerTitle"></a>`).join(''));
+    }
+    const post = {
+      '@type': 'JobPosting', title: 'Stage Marketing', hiringOrganization: { name: 'Fiction' },
+      employmentType: ['INTERN', 'FULL_TIME'], description: '<p>Excel &amp; SEO</p>',
+      jobLocation: { address: { addressLocality: pathname.endsWith('2.html') ? 'Lyon' : 'Paris' } },
+      validThrough: pathname.endsWith('3.html') ? '2000-01-01' : undefined,
+    };
+    return new Response(`<script type="application/ld&#x2B;json">${JSON.stringify(post)}</script>`);
+  };
+  const result = await searchAllFiveJobSites(profile.targetRoles, profile.location);
+  assert.deepEqual([...calls].sort(), ['candidat.francetravail.fr','www.hellowork.com','www.welcometothejungle.com']);
+  const live = result.jobs.filter(j => j.isLiveScraped);
+  assert.equal(live.length, 3);
+  assert.equal(result.liveSitesCount, 3);
+  assert.ok(live.every(j => !j.publishedAt && !j.recipientEmail && !j.requirements.length));
+  assert.equal(live.find(j => j.site === 'HelloWork').description, 'Excel & SEO');
+  assert.equal(live.find(j => j.site === 'France Travail').company, 'Fiction & Co');
+  assert.ok(live.some(j => j.url.endsWith('/detail/2')));
+  assert.equal(result.jobs.filter(j => !j.isLiveScraped).length, 3);
+  await writeDatabase({ profile, jobs: [], runs: [] });
+  const scan = require('../src/app/api/jobs/search/route').POST;
+  const first = await (await scan(request({}))).json();
+  assert.equal(first.run.totalFound, 3);
+  assert.equal(first.run.newJobsAdded, 3);
+  assert.ok(first.jobs.filter(j => j.isLiveScraped).every(j =>
+    j.match.cvVersion === profile.cvVersion && j.match.overallScore >= 1 && j.match.overallScore <= 10));
+  const second = await (await scan(request({}))).json();
+  assert.equal(second.run.newJobsAdded, 0);
+  assert.equal(second.jobs.length, first.jobs.length);
+});
+
+test('Blocked or empty responses leave only clearly labelled demo records', async () => {
+  global.fetch = async () => new Response('', { status: 403 });
+  const result = await searchAllFiveJobSites(profile.targetRoles, profile.location);
+  assert.equal(result.liveSitesCount, 0);
+  assert.equal(result.jobs.length, 9);
+  assert.ok(result.jobs.every(j => !j.isLiveScraped && !j.recipientEmail && !j.publishedAt));
 });

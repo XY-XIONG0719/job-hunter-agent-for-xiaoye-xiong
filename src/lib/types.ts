@@ -62,7 +62,7 @@ export interface JobPosting {
   site: JobSite;
   url: string;
   recipientEmail: string;
-  publishedAt: string;
+  publishedAt?: string;
   description: string;
   requirements: string[];
   tags: string[];

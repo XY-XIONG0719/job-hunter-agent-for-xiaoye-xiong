@@ -29,14 +29,9 @@ export async function executeJobScan(
     await searchAllFiveJobSites(db.profile.targetRoles, db.profile.location);
 
   const existingIds = new Set(db.jobs.map((j) => j.id));
-  const existingKeys = new Set(
-    db.jobs.map((j) => `${j.title.toLowerCase()}::${j.company.toLowerCase()}`)
-  );
-
   const newlyAdded: JobPosting[] = [];
   for (const candidate of discovered) {
-    const key = `${candidate.title.toLowerCase()}::${candidate.company.toLowerCase()}`;
-    if (!existingIds.has(candidate.id) && !existingKeys.has(key)) {
+    if (!existingIds.has(candidate.id)) {
       const match = useGeminiGrading
         ? await gradeJobCompatibility(candidate, db.profile)
         : buildHeuristicAnalysis(candidate, db.profile);
@@ -57,30 +52,19 @@ export async function executeJobScan(
     })
   );
 
-  const allJobs = [...newlyAdded, ...updatedExisting];
-  const avgScore =
-    allJobs.length > 0
-      ? Number(
-          (
-            allJobs.reduce((sum, j) => sum + (j.match?.overallScore ?? 7.0), 0) /
-            allJobs.length
-          ).toFixed(1)
-        )
-      : 0;
-
+  const live = discovered.filter(j => j.isLiveScraped);
+  const ids = new Set(live.map(j => j.id));
+  const matches = [...newlyAdded, ...updatedExisting].filter(j => ids.has(j.id));
   const run: ScheduleRunLog = {
     id: `run-${Date.now()}`,
     timestamp: new Date().toISOString(),
     trigger,
-    totalFound: discovered.length,
-    newJobsAdded: newlyAdded.length,
+    totalFound: live.length,
+    newJobsAdded: newlyAdded.filter(j => j.isLiveScraped).length,
     sitesQueried,
     liveSitesCount,
-    avgScore,
-    notes:
-      newlyAdded.length > 0
-        ? `Added ${newlyAdded.length} new Île-de-France internships graded 1–10.`
-        : `Scanned all 5 sites (${discovered.length} matches checked, all up to date).`,
+    avgScore: matches.length ? Number((matches.reduce((sum, j) => sum + (j.match?.overallScore ?? 0), 0) / matches.length).toFixed(1)) : 0,
+    notes: `${live.length} Live from ${liveSitesCount} of ${sitesQueried.length} sites · ${discovered.length - live.length} Demo`,
   };
 
   return updateDatabase(db.profile.cvVersion, current => {

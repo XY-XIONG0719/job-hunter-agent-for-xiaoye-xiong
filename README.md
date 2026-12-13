@@ -5,7 +5,8 @@ Find **Digital Marketing, Brand Marketing, Marketing and E-commerce internships*
 ## Features
 
 - **4x/Day Automated Job Search**: Scheduled via Vercel Cron (`vercel.json` -> `0 7,11,15,19 * * *` UTC, corresponding to **08:00, 12:00, 16:00, and 20:00 CET / Paris time**).
-- **5 French Job Portals**: Attempts to read public JobPosting JSON-LD and labels demo listings separately for **Welcome to the Jungle**, **APEC**, **France Travail**, **HelloWork**, and **Indeed**.
+- **Live internship search** reads the public Welcome to the Jungle Paris marketing page, France Travail cards with explicit internship contracts and HelloWork posting details (up to three per query). Listings without confirmed details can be skipped. APEC and Indeed are demo-only. Demo records have separate labels and do not count as live results.
+- **Scan 3 Sites Now** scores new listings locally for a fast preview. Use **Re-grade with Gemini** on any listing for AI scoring. Saved listings remain in the feed across scans, so check the original posting before applying.
 - **Gemini CV Match Grader (1–10)**: Scores each job against your active CV across Skills, Experience, Role Fit, and Paris Location/Language, highlighting strengths, gaps, and missing ATS keywords.
 - **Cover Letter Studio (EN Default / FR Switch)**: Gemini selects a focus and CV keywords for localized drafts. English and French drafts are cached separately per job and CV version. Review the signature and save edits before closing.
 - **CV Suggestions Reviewer**: Side-by-side CV bullet point improvements with Approve / Skip toggles.

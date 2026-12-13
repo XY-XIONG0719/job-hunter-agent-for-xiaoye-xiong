@@ -251,7 +251,7 @@ export function ApplicationDrawer({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-xs font-medium text-cyan-300">
-                  {job.site}
+                  {job.site} · {job.isLiveScraped ? 'Live' : 'Demo'}
                 </span>
                 <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs text-slate-300">
                   {job.contractType}
@@ -276,7 +276,7 @@ export function ApplicationDrawer({
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
             >
-              View Listing <ExternalLink className="h-3.5 w-3.5" />
+              {job.isLiveScraped ? 'View Listing' : 'Search portal'} <ExternalLink className="h-3.5 w-3.5" />
             </a>
             <button
               onClick={onClose}

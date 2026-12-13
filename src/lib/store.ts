@@ -1,4 +1,4 @@
-import { demoInternships } from './scrapers';
+import { demoInternships, LIVE_SITES } from './scrapers';
 import { preference, region, roles } from './target';
 import { extractMetadataFromText } from './cv-parser';
 import crypto from 'crypto';
@@ -64,30 +64,17 @@ export async function readDatabase(seedJobs: () => Promise<JobPosting[]>): Promi
   }
 
   const initialJobs = await seedJobs();
+  const live = initialJobs.filter(j => j.isLiveScraped);
   const initialRun: ScheduleRunLog = {
     id: `run-${Date.now()}`,
     timestamp: new Date().toISOString(),
     trigger: 'manual',
-    totalFound: initialJobs.length,
-    newJobsAdded: initialJobs.length,
-    sitesQueried: [
-      'Welcome to the Jungle',
-      'APEC',
-      'France Travail',
-      'HelloWork',
-      'Indeed',
-    ],
-    liveSitesCount: new Set(initialJobs.filter(j => j.isLiveScraped).map(j => j.site)).size,
-    avgScore:
-      initialJobs.length > 0
-        ? Number(
-            (
-              initialJobs.reduce((acc, j) => acc + (j.match?.overallScore ?? 7.5), 0) /
-              initialJobs.length
-            ).toFixed(1)
-          )
-        : 0,
-    notes: 'Initial discovery run across 5 job boards for Paris & Île-de-France internships.',
+    totalFound: live.length,
+    newJobsAdded: live.length,
+    sitesQueried: LIVE_SITES,
+    liveSitesCount: new Set(live.map(j => j.site)).size,
+    avgScore: live.length ? Number((live.reduce((sum, j) => sum + (j.match?.overallScore ?? 0), 0) / live.length).toFixed(1)) : 0,
+    notes: `Initial scan: ${live.length} Live · ${initialJobs.length - live.length} Demo`,
   };
 
   const initialDb: AppDatabase = {

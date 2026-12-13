@@ -26,7 +26,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, jobs: latest.jobs, runs: latest.runs });
     }
 
-    const { db, run } = await executeJobScan('manual', true);
+    // Match immediately like the initial feed. Gemini remains available via Re-grade.
+    const { db, run } = await executeJobScan('manual', false);
     return NextResponse.json({
       ok: true,
       run,

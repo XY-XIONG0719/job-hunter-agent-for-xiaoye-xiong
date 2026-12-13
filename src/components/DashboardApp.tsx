@@ -121,11 +121,7 @@ export function DashboardApp() {
       if (res.ok) {
         setJobs(data.jobs || []);
         setRuns(data.runs || []);
-        setToast(
-          `5-site scan completed: ${data.run?.totalFound ?? 0} matches checked, avg ${
-            data.run?.avgScore ?? 0
-          }/10.`
-        );
+        setToast(`${data.run.notes} · ${data.run.newJobsAdded} new Live`);
       }
     } finally {
       setScanning(false);
@@ -170,12 +166,14 @@ export function DashboardApp() {
         return true;
       })
       .sort(
-        (a, b) => (b.match?.overallScore ?? 0) - (a.match?.overallScore ?? 0)
+        (a, b) => Number(b.isLiveScraped) - Number(a.isLiveScraped) || (b.match?.overallScore ?? 0) - (a.match?.overallScore ?? 0)
       );
   }, [jobs, selectedSite, selectedRole, minScore, searchQuery]);
 
   const metrics = useMemo(() => {
-    const scored = jobs.filter(isInternship).filter((j) => j.match?.overallScore);
+    const internships = jobs.filter(isInternship);
+    const live = internships.filter(j => j.isLiveScraped).length;
+    const scored = internships.filter(j => j.match?.overallScore);
     const avg =
       scored.length > 0
         ? (
@@ -187,7 +185,7 @@ export function DashboardApp() {
     const applied = jobs.filter(
       (j) => j.status === 'applied' || j.status === 'interview'
     ).length;
-    return { total: jobs.filter(isInternship).length, avg, highFit, applied };
+    return { total: internships.length, live, avg, highFit, applied };
   }, [jobs]);
 
   if (loading || !profile) {
@@ -257,7 +255,7 @@ export function DashboardApp() {
                 ) : (
                   <RefreshCw className="h-4 w-4" />
                 )}
-                {scanning ? 'Scanning 5 Sites...' : 'Scan 5 Sites Now'}
+                {scanning ? 'Scanning 3 Sites...' : 'Scan 3 Sites Now'}
               </button>
             </div>
           </div>
@@ -315,7 +313,7 @@ export function DashboardApp() {
           {[
             {
               label: 'Paris & Île-de-France internships',
-              value: metrics.total,
+              value: `${metrics.live} Live · ${metrics.total - metrics.live} Demo`,
               sub: 'March 2027 · 6 months preferred',
               icon: Briefcase,
               accent: 'text-cyan-300',
@@ -323,7 +321,7 @@ export function DashboardApp() {
             {
               label: 'Avg CV Compatibility',
               value: `${metrics.avg}/10`,
-              sub: 'Graded against active CV',
+              sub: 'Live and Demo listings',
               icon: Sparkles,
               accent: 'text-emerald-300',
             },
@@ -434,7 +432,7 @@ export function DashboardApp() {
               {filteredJobs.length === 0 ? (
                 <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-400">
                   No jobs match your current filters. Lower the minimum score or click
-                  &ldquo;Scan 5 Sites Now&rdquo;.
+                  &ldquo;Scan 3 Sites Now&rdquo;.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -598,8 +596,7 @@ export function DashboardApp() {
                         4x Daily Automated Search Schedule (Europe/Paris)
                       </h3>
                       <p className="mt-1 text-xs text-slate-400">
-                        Configured via Vercel Cron (<code>/api/cron</code>) across all 5 job
-                        websites.
+                        Configured via Vercel Cron (<code>/api/cron</code>) for three public sources.
                       </p>
                     </div>
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
@@ -630,7 +627,7 @@ export function DashboardApp() {
                         key={site}
                         className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300"
                       >
-                        ✓ {site}
+                        {site} · {site === 'APEC' || site === 'Indeed' ? 'Demo only' : 'Search'}
                       </span>
                     ))}
                   </div>
@@ -712,9 +709,9 @@ export function DashboardApp() {
                             +{r.newJobsAdded}
                           </td>
                           <td className="py-2.5 pr-4 font-mono text-cyan-300">
-                            {r.avgScore}/10
+                            {r.avgScore ? r.avgScore + '/10' : '—'}
                           </td>
-                          <td className="py-2.5 text-slate-400">{r.notes}</td>
+                          <td className="py-2.5 text-slate-400">{r.sitesQueried.length === 5 ? 'Legacy scan (includes Demo)' : r.notes}</td>
                         </tr>
                       ))}
                     </tbody>
