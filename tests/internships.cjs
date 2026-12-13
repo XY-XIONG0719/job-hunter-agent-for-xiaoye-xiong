@@ -217,10 +217,8 @@ test('Production and Vercel previews expose only public snapshots, without priva
       assert.equal(demo.profile.cvText, publicText);
       assert.equal(demo.profile.fullName, author);
       assert.equal(demo.profile.email + demo.profile.phone, '');
-      assert.deepEqual(demo.profile.cvText.split('Education:\n')[1].split('\nSkills:')[0].split('\n'), [
-        'MSc in Digital Marketing and E-commerce, INSEEC Business School (Currently enrolled).',
-        'BA in Advertising, Huazhong Agricultural University',
-      ]);
+      assert.equal(demo.profile.cvText.split('\n').find(line => line.startsWith('Education:')),
+        'Education: MSc in Digital Marketing and E-commerce, INSEEC (Currently enrolled); BA in Advertising, Huazhong Agricultural University.');
       assert.doesNotMatch(JSON.stringify(demo), /Sam Demo|private@example|test-only/);
       assert.equal(demo.jobs.length, 10);
       assert.ok(demo.jobs.every(j => j.isLiveScraped && j.match.engine === 'heuristic' &&

@@ -15,9 +15,7 @@ Over 10 years of experience in integrated communications and digital marketing a
 • Condé Nast / Vogue China — managed digital projects, content strategy, WeChat CRM and e-commerce content, including collaborations with KOLs.
 • Avon China, Saatchi & Saatchi and TBWA — marketing copywriting, brand campaigns and local adaptation of creative materials.
 
-Education:
-MSc in Digital Marketing and E-commerce, INSEEC Business School (Currently enrolled).
-BA in Advertising, Huazhong Agricultural University
+Education: MSc in Digital Marketing and E-commerce, INSEEC (Currently enrolled); BA in Advertising, Huazhong Agricultural University.
 Skills: Digital Marketing, E-commerce, CRM, Social Media, KOL collaboration, Excel, PowerPoint, working knowledge of Photoshop and video production.
 Languages: Chinese (native), English (fluent).`;
 
